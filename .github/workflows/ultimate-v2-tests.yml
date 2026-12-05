@@ -20,3 +20,5 @@ jobs:
       - run: PYTHONPATH=afl python3 -m unittest discover -s afl/tests
       - run: PYTHONPATH=ufc-led-scoreboard python3 -m unittest discover -s ufc-led-scoreboard -p 'test*.py'
       - run: PYTHONPATH=afl:ufc-led-scoreboard python3 -m unittest test_channels test_runtime
+
+      - run: python3 -m unittest test_autorotate
