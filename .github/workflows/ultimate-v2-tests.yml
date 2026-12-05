@@ -1,0 +1,24 @@
+name: Ultimate scoreboard regression
+on:
+  push:
+    branches: [ultimate-scoreboard-v2, ultimate-scoreboard]
+  pull_request:
+    branches: [ultimate-scoreboard]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install Pillow python-dateutil requests
+      - run: python3 selfcheck.py
+      - run: PYTHONPATH=afl python3 -m unittest discover -s afl/tests
+      - run: PYTHONPATH=ufc-led-scoreboard python3 -m unittest discover -s ufc-led-scoreboard -p 'test*.py'
+      - run: PYTHONPATH=afl:ufc-led-scoreboard python3 -m unittest test_channels test_runtime
+
+      - run: python3 -m unittest test_autorotate
