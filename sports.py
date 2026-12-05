@@ -58,7 +58,8 @@ def draw(sport, rows, flag="", details=None, tick=0):
             # Honest fallback: a team code, never a made-up crest.
             text(frame,clean(name)[:3],(0,top,17,top+13),color)
         code=TEAM_CODES.get(clean(name),clean(name))[:4]
-        text(frame,code,(17,top,32,top+13),color)
+        text(frame,code,(17,top,32,top+9),color)
+        pen.line((18,top+10,26,top+10),fill=color)
         # Keep complete scores stationary and align their right edges.
         value=clean(score if score is not None and score != '' else '-')
         if width(value)>31:
