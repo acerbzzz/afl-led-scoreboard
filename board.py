@@ -18,11 +18,13 @@ from io import BytesIO
 from urllib.parse import urlsplit
 
 from sports import ROOT, URLS, draw, pixels
+from autodiscovery import Discovery
+from autorotate import select_channel
 from PIL import Image, ImageDraw
 sys.path.insert(0, str(ROOT / "afl"))
 from matrix_driver import make_matrix
 
-CHANNELS = ["AFL", "UFC", "UFC Results", *URLS, "F1"]
+CHANNELS = ["Auto", "AFL", "UFC", "UFC Results", *URLS, "F1"]
 DEFAULT = dict(sport="AFL", mode="Demo", brightness=20, names=["HOME","AWAY"],
                scores=["0","0"], phase="LIVE",pin="", favourites=[],delay=0,night=False,
                nightStart=22,nightEnd=7,nightBrightness=12)
@@ -73,7 +75,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api":
             with lock:
                 current = (state["sport"],state["mode"],state["pin"],state["delay"])
-                synced = current == display_key
+                synced = current == display_key or (current[0] == "Auto" and display_key is not None and current[1:] == display_key[1:])
                 payload = dict(state=state.copy(), channels=CHANNELS, token=token,
                                ready=frame_ready and synced,
                                status=status if synced else "Changing selection",
@@ -171,10 +173,26 @@ def display(matrix):
     queue = deque()
     proc = previous = manual_card = last_visible = None
     retry = stamp = gstamp = 0
+    discovery = Discovery()
+    auto_channel = None
+    next_scan = next_rotation = 0
     try:
         while True:
             with lock:
                 s = state.copy()
+            if s["sport"] == "Auto":
+                clock = time.monotonic()
+                if s["mode"] == "Feed" and clock >= next_scan:
+                    discovery.start()
+                    next_scan = clock + discovery.interval
+                if clock >= next_rotation or auto_channel is None:
+                    catalogs = discovery.snapshot() if s["mode"] == "Feed" else {name: [{"live": True}] for name in URLS}
+                    auto_channel = select_channel(catalogs, s["favourites"] or ["Fremantle", "Fremantle Dockers", "San Francisco 49ers"], auto_channel) or "AFL"
+                    next_rotation = clock + max(30, s["delay"] + 15)
+                s["sport"] = auto_channel
+            else:
+                auto_channel = None
+                next_rotation = 0
             sport,mode,pin,delay = (s[k] for k in ("sport","mode","pin","delay"))
             key = (sport,mode,pin,delay)
             now = time.monotonic()
