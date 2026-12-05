@@ -43,3 +43,17 @@ class WatchSettingsTests(unittest.TestCase):
         from board import brightness,DEFAULT
         s=dict(DEFAULT,night=True,nightBrightness=12)
         self.assertEqual([brightness(s,h) for h in (21,22,0,6,7)], [20,12,12,12,20])
+
+
+class VisualPolishTests(unittest.TestCase):
+    def test_scores_remain_stationary(self):
+        from sports import draw, EXAMPLES
+        for sport, rows in EXAMPLES.items():
+            a = draw(sport, rows, details={'pages':['EXTRA']}, tick=0)
+            b = draw(sport, rows, details={'pages':['EXTRA']}, tick=1)
+            self.assertEqual(a.size, (64,32))
+            self.assertEqual(a.crop((32,0,64,27)).tobytes(), b.crop((32,0,64,27)).tobytes())
+
+    def test_long_scores_do_not_crash(self):
+        from sports import draw
+        self.assertEqual(draw('Cricket', ('AUS','123456789','IND','0','LIVE')).size,(64,32))

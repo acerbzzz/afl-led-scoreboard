@@ -41,7 +41,7 @@ TEAM_CODES = {'BRONCOS':'BRI','STORM':'MEL','RABBITOHS':'SOU','ROOSTERS':'SYD',
 
 
 def draw(sport, rows, flag="", details=None, tick=0):
-    from ledlayout import text, large, footer, clean
+    from ledlayout import text, large, footer, clean, width
     frame = Image.new("RGB", (64, 32))
     pen = ImageDraw.Draw(frame)
     a, x, b, y, phase = rows
@@ -58,11 +58,17 @@ def draw(sport, rows, flag="", details=None, tick=0):
             # Honest fallback: a team code, never a made-up crest.
             text(frame,clean(name)[:3],(0,top,17,top+13),color)
         code=TEAM_CODES.get(clean(name),clean(name))[:4]
-        text(frame,code,(17,top,32,top+13),color)
-        large(frame,(score or '-') if len(str(score))<=8 else '--',(32,top+1,64,top+12),'white',tick)
+        text(frame,code,(17,top,32,top+9),color)
+        pen.line((18,top+10,26,top+10),fill=color)
+        # Keep complete scores stationary and align their right edges.
+        value=clean(score if score is not None and score != '' else '-')
+        if width(value)>31:
+            value='--'
+        scale=2 if width(value,2)<=31 else 1
+        text(frame,value,(32,top+1,63,top+12),'white',scale,2,align='right')
         if details and str(details.get('possession',''))==str(index):
             pen.polygon([(29,top+9),(31,top+10),(29,top+11)],fill='#ffca62')
-    pen.line((0,13,63,13),fill='#18232e')
+    pen.line((0,13,63,13),fill='#263442')
     labels=[phase]+list((details or {}).get('pages',[]))
     bases=(details or {}).get('bases') if sport=='MLB' else None
     footer(frame,labels,flag,tick,right=52 if bases is not None else 64)
